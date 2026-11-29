@@ -245,6 +245,21 @@ async function toDrive() {
   finally { lock(false); }
 }
 
+/* লম্বা নাম/স্কুল যেন "…" দিয়ে কেটে না যায়: আগে লেখা একটু ছোট করে এক লাইনে ধরানো;
+ * কার্ডের নাম তাতেও না ধরলে দুই লাইনে, তখন স্কুল এক লাইনে (কার্ডের উচ্চতা একই থাকে)। টেবিলের ঘরে শুধু ছোট করা (সারির উচ্চতা স্থির)। */
+function fitText(root) {
+  root.querySelectorAll('.wc .sc').forEach((el) => { el.style.fontSize = ''; });
+  root.querySelectorAll('.wc .nm, td.nm, td.sc').forEach((el) => {
+    el.style.fontSize = ''; el.style.whiteSpace = ''; el.style.lineHeight = '';
+    const card = !!el.closest('.wc'), min = card ? 10 : 8.5;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 0.5 && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    if (card && el.scrollWidth > el.clientWidth + 0.5) {
+      el.style.fontSize = '11.5px'; el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.15';
+      const sc = el.parentNode.querySelector('.sc'); if (sc) sc.style.fontSize = '9.5px';   // স্কুল দুই লাইনেই থাকে, একটু ছোট
+    }
+  });
+}
 function draw() {
   const x = D.exam, s = D.settings, st = D.stats, phone = $('oPhone').checked, showTotal = $('oTotal').checked;
   if (!st.raw) { $('msg').textContent = 'এই পরীক্ষার উত্তর এখনো তোলা হয়নি।'; return; }
@@ -284,6 +299,7 @@ function draw() {
     const w = document.createElement('div'); w.innerHTML = html;
     const nodes = [...w.children];
     nodes.forEach((n) => body.appendChild(n));
+    nodes.forEach(fitText);
     if (over() && body.children.length > nodes.length) { nodes.forEach((n) => n.remove()); newPage(false); nodes.forEach((n) => body.appendChild(n)); }
   }
   function startTable() { const t = document.createElement('table'); t.innerHTML = head + '<tbody></tbody>'; body.appendChild(t); tbody = t.querySelector('tbody'); if (over()) { t.remove(); newPage(false); startTable(); } }
@@ -295,6 +311,7 @@ function draw() {
       const free = body.clientHeight - contentH();
       let n = Math.max(1, Math.min(list.length - i, Math.floor(free / 23.5) + 1));
       tbody.insertAdjacentHTML('beforeend', list.slice(i, i + n).map((e) => tr(e, hi)).join(''));
+      fitText(tbody);
       while (over() && tbody.children.length > 1 && n > 0) { tbody.lastElementChild.remove(); n--; }
       if (over() && tbody.children.length === 1 && n === 1) { tbody.lastElementChild.remove(); n = 0; }
       i += n;
